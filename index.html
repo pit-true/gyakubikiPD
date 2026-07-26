@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>PD技逆引き</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="searchmove_style.css">
+</head>
+<body>
+
+<h1>プロキオン・デネブ 技逆引き</h1>
+<div class="note">2文字以上入力で検索します（技名・ポケモン名・ローマ字対応）</div>
+
+<div class="box">
+  <h2>🔍 技名 → 覚えるポケモン</h2>
+  <input id="moveInput" placeholder="例：げきりん / エナジーボール / gekirin">
+  <div id="moveCandidates" class="candidates"></div>
+  <div id="moveInfo" class="move-info"></div>
+  <div id="moveCount" class="count"></div>
+  <ul id="moveResult"></ul>
+</div>
+
+<div class="box">
+  <h2>🔍 技AND検索 → 両方覚えるポケモン</h2>
+  <input id="andMove1" placeholder="技1（例：げきりん）">
+  <div id="andCandidates1" class="candidates"></div>
+  <input id="andMove2" placeholder="技2（例：つるぎのまい）">
+  <div id="andCandidates2" class="candidates"></div>
+  <div id="andInfo" class="move-info"></div>
+  <div id="andCount" class="count"></div>
+  <ul id="andResult"></ul>
+</div>
+
+<div class="box">
+  <h2>🔍 ポケモン名 → 覚える技</h2>
+  <input id="pokemonInput" placeholder="例：バジール / ばじーる / baji-ru">
+  <div id="pokemonCandidates" class="candidates"></div>
+  <div id="pokemonProfile" class="profile"></div>
+  <input id="moveFilter" class="sub-input" placeholder="覚える技を絞り込む（技名・ローマ字・タイプ／任意）">
+  <div id="pokemonCount" class="count"></div>
+  <ul id="pokemonResult"></ul>
+</div>
+
+<div class="note footer-note">
+  データ: <a href="https://github.com/pit-true/katinukiPD" target="_blank" rel="noopener">katinukiPD</a>
+  （313体 / 652技・ROM内説明文つき）<br>
+  ポケモンのリンク先:
+  <a href="https://w.atwiki.jp/altair1/pages/670.html" target="_blank" rel="noopener">攻略情報PD/種族値一覧</a>
+  より取得（個別ページ未作成のポケモンはリンクなし）
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

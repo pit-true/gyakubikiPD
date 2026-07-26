@@ -1,0 +1,341 @@
+/* ベーススタイル */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "Hiragino Kaku Gothic ProN", "メイリオ", sans-serif;
+  background: #f5f5f5;
+  color: #222;
+  padding: 10px;
+  margin: 0;
+}
+
+h1 {
+  text-align: center;
+  font-size: 22px;
+  margin: 10px 0;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 10px 0;
+}
+
+.box {
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  max-width: 900px;
+  margin: 15px auto;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+input {
+  width: 100%;
+  font-size: 16px;
+  padding: 10px;
+  margin: 10px 0;
+  box-sizing: border-box;
+  border: 2px solid #ddd;
+  border-radius: 5px;
+  transition: border-color 0.3s;
+}
+
+input:focus {
+  outline: none;
+  border-color: #4a90e2;
+}
+
+.sub-input {
+  font-size: 14px;
+  padding: 7px 10px;
+  border-width: 1px;
+}
+
+ul {
+  padding-left: 18px;
+  margin: 10px 0;
+  list-style-type: none;
+}
+
+li {
+  line-height: 1.8;
+  font-size: 15px;
+  padding: 5px 0;
+}
+
+li.message {
+  color: #777;
+}
+
+.note {
+  text-align: center;
+  font-size: 13px;
+  color: #666;
+  margin: 5px 0;
+}
+
+.footer-note {
+  max-width: 900px;
+  margin: 15px auto 25px;
+  line-height: 1.7;
+}
+
+.count {
+  font-size: 13px;
+  color: #666;
+  margin-top: 8px;
+}
+
+/* ポケモン名リンク */
+.pokemon-link {
+  color: #4a90e2;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.pokemon-link:hover {
+  color: #2e6ab8;
+  text-decoration: underline;
+}
+
+.pokemon-link:visited {
+  color: #8b4a9e;
+}
+
+.pokemon-nolink {
+  color: #555;
+  border-bottom: 1px dotted #bbb;
+}
+
+.inline-types {
+  margin-left: 6px;
+}
+
+/* 候補チップ */
+.candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+
+.chip {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid #cfd8e3;
+  background: #f2f6fb;
+  color: #3a4a5c;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.chip:hover {
+  background: #e2ecf9;
+}
+
+.chip.active {
+  background: #4a90e2;
+  border-color: #4a90e2;
+  color: #fff;
+}
+
+.chip-more {
+  font-size: 12px;
+  color: #888;
+  align-self: center;
+}
+
+/* タイプ・分類バッジ */
+.type-badge {
+  display: inline-block;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  padding: 0 7px;
+  margin-left: 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.cat-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  padding: 0 7px;
+  margin-left: 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+  border: 1px solid transparent;
+}
+
+.cat-physical { background: #ffe6e0; color: #b8402a; border-color: #f3c2b6; }
+.cat-special  { background: #e0ebff; color: #2f4f9e; border-color: #b9cdf3; }
+.cat-status   { background: #eceef0; color: #4c555c; border-color: #d3d8dc; }
+
+/* 技情報カード */
+.move-info {
+  margin-top: 10px;
+}
+
+.move-card {
+  border: 1px solid #e3e7eb;
+  border-left: 4px solid #4a90e2;
+  border-radius: 6px;
+  background: #fbfcfd;
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+
+.move-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.move-card-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.learner-count {
+  font-size: 12px;
+  color: #777;
+  margin-left: 8px;
+}
+
+.move-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 8px;
+}
+
+.stat {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stat-key {
+  color: #7a8288;
+  margin-right: 5px;
+}
+
+.stat-val {
+  font-weight: 600;
+}
+
+.move-spec {
+  margin-top: 7px;
+  font-size: 12.5px;
+  color: #8a5a10;
+  background: #fff6e2;
+  border: 1px solid #f0dcb4;
+  border-radius: 4px;
+  padding: 3px 8px;
+  display: inline-block;
+}
+
+.move-desc {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #dfe4e8;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #333;
+  white-space: pre-line;
+}
+
+/* ポケモンのプロフィール */
+.profile {
+  margin-top: 6px;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.profile-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.profile-meta {
+  font-size: 13px;
+  color: #555;
+  margin-top: 4px;
+}
+
+/* 技一覧の行 */
+.move-name {
+  display: inline-block;
+}
+
+.move-name.expandable {
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.move-label {
+  border-bottom: 1px dotted #999;
+}
+
+.move-name.expandable:hover .move-label {
+  color: #000;
+  border-bottom-color: #333;
+}
+
+.move-summary {
+  font-size: 12px;
+  color: #7a8288;
+  margin-left: 8px;
+}
+
+.move-detail {
+  display: none;
+  margin: 4px 0 8px 10px;
+}
+
+.move-detail.show {
+  display: block;
+}
+
+/* タブレット対応 (768px以下) */
+@media screen and (max-width: 768px) {
+  body { padding: 5px; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 16px; }
+  .box { padding: 12px; margin: 10px auto; border-radius: 8px; }
+  input { font-size: 15px; padding: 8px; }
+  li { font-size: 14px; line-height: 1.7; }
+}
+
+/* スマホ対応 (480px以下) */
+@media screen and (max-width: 480px) {
+  body { padding: 3px; }
+  h1 { font-size: 18px; margin: 8px 0; }
+  h2 { font-size: 15px; margin: 0 0 8px 0; }
+  .box { padding: 10px; margin: 8px 5px; border-radius: 6px; }
+  input { font-size: 16px; padding: 10px 8px; margin: 8px 0; } /* iOSのズーム防止のため16px以上 */
+  ul { padding-left: 12px; }
+  li { font-size: 14px; line-height: 1.6; padding: 4px 0; }
+  .note { font-size: 12px; }
+  .move-summary { display: block; margin-left: 0; }
+  .move-stats { gap: 4px 14px; }
+}
+
+/* 小さいスマホ (360px以下) */
+@media screen and (max-width: 360px) {
+  h1 { font-size: 16px; }
+  h2 { font-size: 14px; }
+  .box { padding: 8px; margin: 6px 3px; }
+  li { font-size: 13px; }
+}
