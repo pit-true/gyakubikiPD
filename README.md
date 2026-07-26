@@ -4,7 +4,9 @@
 [gyakubikiVega](https://github.com/pit-true/gyakubikiVega) と同じ3つの検索に加えて、
 技情報（タイプ・分類・威力・命中・範囲・接触・特殊仕様）とROM内の技説明文を表示します。
 
-## 起動
+公開URL: https://pit-true.github.io/gyakubikiPD/
+
+## 起動（ローカル）
 
 JSONを読み込むため、ローカルHTTPサーバーから開きます。
 
