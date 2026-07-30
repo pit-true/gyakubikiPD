@@ -110,24 +110,30 @@ jsdomで `index.html` と `app.js` を実際に読み込み、検索・技情報
 - `pokemon_moves.json`: 技データ652件（タイプ・分類・威力・命中・範囲・接触・ROM内説明文）
 - `pokemon_links.json`: ポケモン名 → wiki個別ページURL
 - `tools/build_pokemon_links.py`: `pokemon_links.json` の生成スクリプト
-- `tools/build_version_learnsets.py`: 版別の習得技を `all_pokemon_data.json` にまとめるスクリプト
+- `tools/build_learnsets_from_rom.py`: 習得技を両ROMから作り直すスクリプト
 - `test/ui.test.js`: jsdomによる表示テスト
 
 ## 習得技データの作り直し
 
-各ROMから抽出した版別のJSONを1つにまとめます。
+習得技は、とっくんそうち（EditIVs 技変更モード）が読むためにROMへ埋め込んである
+種族別・ソート済みテーブル（`0x00B20000`）だけを正とします。
+一覧の中身も並び順も、ゲーム内のとっくんそうちと一致します。
 
 ```powershell
-python tools/build_version_learnsets.py procyon.json deneb.json all_pokemon_data.json
+python tools/build_learnsets_from_rom.py `
+  --procyon-rom Procyon_plus_v0.3_link_v2_phase21_fixed.gba `
+  --deneb-rom  2018年4月1日版デネブ_phase21_movetable.gba
 ```
 
-種族値・タイプ・特性・体重が両版で食い違っている場合はエラーで止まります。
+習得技以外（種族値・タイプ・特性・体重など）は `--base` のJSONから引き継ぎます。
+並べ替え規則（タイプ順 → 物理/特殊/変化 → 威力降順、変化技は命中降順）が
+ROMのテーブル順を全種族で再現できることを、生成時に自己検証します。
 
 ## データ出典
 
+- 習得技: プロキオン版・デネブ版ROMの `0x00B20000` テーブル（とっくんそうち用）
 - ポケモン・技データ: [pit-true/katinukiPD](https://github.com/pit-true/katinukiPD)
   の `all_pokemon_data.json` / `pokemon_moves.json`
-  - 習得技はプロキオン版・デネブ版のROMから別々に抽出したものを版別に保持しています
-    （katinukiPD 側はダメージ計算用に両版を統合した1つの `moves` だけを持ちます）
+  （種族値・タイプ・特性・体重と、技のタイプ・分類・威力・命中・説明文）
 - ポケモンのリンク先: [攻略情報PD/種族値一覧](https://w.atwiki.jp/altair1/pages/670.html)
 - 画面構成の参照元: [pit-true/gyakubikiVega](https://github.com/pit-true/gyakubikiVega)

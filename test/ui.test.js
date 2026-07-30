@@ -339,6 +339,19 @@ test("データ: 版別の習得技が moves の内訳になっている", () =>
   });
 });
 
+test("データ: 習得技の並びがとっくんそうちの一覧順になっている", () => {
+  // タイプ順 → 物理/特殊/変化 → 威力降順。秘伝技も末尾ではなく正しい位置に入る
+  const procyon = movesIn(pokemonJson.find(p => p.name === "バジール"), "procyon");
+  assert.deepEqual(procyon.slice(0, 6),
+    ["とっしん", "きりさく", "いあいぎり", "たいあたり", "みねうち", "おんがえし"]);
+  assert.equal(procyon.indexOf("いあいぎり"), 2, "秘伝技が末尾に寄せられていない");
+
+  // ヤミクラゲは自身に秘伝互換がなく、進化前から継承して覚える
+  const yamikurage = movesIn(pokemonJson.find(p => p.name === "ヤミクラゲ"), "procyon");
+  ["いあいぎり", "たきのぼり", "なみのり"].forEach(name =>
+    assert.ok(yamikurage.includes(name), `ヤミクラゲが${name}を覚える`));
+});
+
 test("データ: 技はすべて説明文を持つ", () => {
   const moves = JSON.parse(fs.readFileSync(path.join(ROOT, "pokemon_moves.json"), "utf8"));
   assert.deepEqual(moves.filter(m => !m.description).map(m => m.name), []);
