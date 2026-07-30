@@ -146,6 +146,54 @@ li.message {
   align-self: center;
 }
 
+/* バージョン切り替え */
+.version-box {
+  padding-bottom: 10px;
+}
+
+.version-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.version-select label {
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.version-select input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  accent-color: #4a90e2;
+}
+
+.version-note {
+  text-align: left;
+  margin: 8px 0 0;
+}
+
+.ver-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  padding: 0 7px;
+  margin-left: 5px;
+  border-radius: 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.ver-procyon { background: #fff1d9; color: #92600b; border-color: #edd39c; }
+.ver-deneb   { background: #e6e2fb; color: #4b3ca0; border-color: #cbc3f0; }
+
 /* タイプ・分類バッジ */
 .type-badge {
   display: inline-block;

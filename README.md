@@ -18,6 +18,20 @@ python -m http.server 8765
 
 ## 機能
 
+### バージョン切り替え
+
+プロキオン版とデネブ版では習得技が違うポケモンがいるため、画面上部で表示対象を選びます。
+
+| 選択 | 表示される技 |
+| --- | --- |
+| 両方（初期値） | どちらか一方の版で覚える技。片方だけの技・ポケモンには「プロキオンのみ」「デネブのみ」を表示 |
+| プロキオン | プロキオン版のROMどおりの習得技だけ |
+| デネブ | デネブ版のROMどおりの習得技だけ |
+
+「両方」でも、版をまたいだ技の組み合わせは成立させません。
+たとえば ドサーモン は めざめるパワー をプロキオン版でのみ、ハイドロポンプ をデネブ版でのみ
+覚えるため、AND検索「めざめるパワー ＋ ハイドロポンプ」の結果には出てきません。
+
 ### 技名 → 覚えるポケモン
 
 技名を2文字以上入力すると、その技の技情報カード（技名・タイプ・分類・威力・命中・範囲・接触・
@@ -90,14 +104,30 @@ jsdomで `index.html` と `app.js` を実際に読み込み、検索・技情報
 - `searchmove_style.css`: レイアウト
 - `app.js`: 検索と表示
 - `all_pokemon_data.json`: ポケモンデータ313体（種族値・タイプ・特性・体重・習得技）
+  - `moves`: 両版の和集合、`procyon_only` / `deneb_only`: 片方の版でしか覚えない技
+  - プロキオン版の習得技 = `moves` − `deneb_only`、デネブ版 = `moves` − `procyon_only`
+  - 種族値・タイプ・特性・体重・進化の有無は両版で完全に一致するため1つだけ持つ
 - `pokemon_moves.json`: 技データ652件（タイプ・分類・威力・命中・範囲・接触・ROM内説明文）
 - `pokemon_links.json`: ポケモン名 → wiki個別ページURL
 - `tools/build_pokemon_links.py`: `pokemon_links.json` の生成スクリプト
+- `tools/build_version_learnsets.py`: 版別の習得技を `all_pokemon_data.json` にまとめるスクリプト
 - `test/ui.test.js`: jsdomによる表示テスト
+
+## 習得技データの作り直し
+
+各ROMから抽出した版別のJSONを1つにまとめます。
+
+```powershell
+python tools/build_version_learnsets.py procyon.json deneb.json all_pokemon_data.json
+```
+
+種族値・タイプ・特性・体重が両版で食い違っている場合はエラーで止まります。
 
 ## データ出典
 
 - ポケモン・技データ: [pit-true/katinukiPD](https://github.com/pit-true/katinukiPD)
   の `all_pokemon_data.json` / `pokemon_moves.json`
+  - 習得技はプロキオン版・デネブ版のROMから別々に抽出したものを版別に保持しています
+    （katinukiPD 側はダメージ計算用に両版を統合した1つの `moves` だけを持ちます）
 - ポケモンのリンク先: [攻略情報PD/種族値一覧](https://w.atwiki.jp/altair1/pages/670.html)
 - 画面構成の参照元: [pit-true/gyakubikiVega](https://github.com/pit-true/gyakubikiVega)

@@ -11,6 +11,16 @@
 <h1>プロキオン・デネブ 技逆引き</h1>
 <div class="note">2文字以上入力で検索します（技名・ポケモン名・ローマ字対応）</div>
 
+<div class="box version-box">
+  <h2>💿 バージョン</h2>
+  <div id="versionSelect" class="version-select">
+    <label><input type="radio" name="version" value="both" checked> 両方</label>
+    <label><input type="radio" name="version" value="procyon"> プロキオン</label>
+    <label><input type="radio" name="version" value="deneb"> デネブ</label>
+  </div>
+  <div id="versionNote" class="note version-note"></div>
+</div>
+
 <div class="box">
   <h2>🔍 技名 → 覚えるポケモン</h2>
   <input id="moveInput" placeholder="例：げきりん / エナジーボール / gekirin">
@@ -44,6 +54,8 @@
 <div class="note footer-note">
   データ: <a href="https://github.com/pit-true/katinukiPD" target="_blank" rel="noopener">katinukiPD</a>
   （313体 / 652技・ROM内説明文つき）<br>
+  習得技はプロキオン版・デネブ版のROMから別々に取得しています。
+  「両方」表示では、どちらか一方の版でしか覚えない技・ポケモンに版名を付けます<br>
   ポケモンのリンク先:
   <a href="https://w.atwiki.jp/altair1/pages/670.html" target="_blank" rel="noopener">攻略情報PD/種族値一覧</a>
   より取得（個別ページ未作成のポケモンはリンクなし）

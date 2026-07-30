@@ -8,6 +8,13 @@ let moveByName = new Map();
 let pokemonLinks = {};
 let learnersCache = new Map();
 
+// 表示対象のバージョン。both は「プロキオン版・デネブ版のどちらかで覚える」。
+// プロキオン版とデネブ版では習得技が違うポケモンがいるため、版をまたいだ技の
+// 組み合わせをそのまま出さないよう、判定は必ず版ごとに行う。
+const VERSIONS = ["procyon", "deneb"];
+const VERSION_LABEL = { procyon: "プロキオン", deneb: "デネブ" };
+let versionMode = "both";
+
 const CATEGORY_LABEL = { Physical: "物理", Special: "特殊", Status: "変化" };
 
 // 技データの class 別の仕様メモ（威力・命中欄だけでは分からないもの）
@@ -67,7 +74,23 @@ Promise.all([
       p._n = norm(p.name);
       p._h = norm(p.hiragana);
       p._r = norm(p.romaji);
-      p._moveSet = new Set(Array.isArray(p.moves) ? p.moves : []);
+      const moves = Array.isArray(p.moves) ? p.moves : [];
+      const procyonOnly = new Set(p.procyon_only || []);
+      const denebOnly = new Set(p.deneb_only || []);
+      p._moves = {
+        both: moves,
+        procyon: moves.filter(name => !denebOnly.has(name)),
+        deneb: moves.filter(name => !procyonOnly.has(name)),
+      };
+      p._moveSets = {
+        both: new Set(p._moves.both),
+        procyon: new Set(p._moves.procyon),
+        deneb: new Set(p._moves.deneb),
+      };
+      // その技を片方の版でしか覚えないなら、その版名を持たせる
+      p._exclusive = new Map();
+      procyonOnly.forEach(name => p._exclusive.set(name, "procyon"));
+      denebOnly.forEach(name => p._exclusive.set(name, "deneb"));
     });
     moveList.forEach(m => {
       m._n = norm(m.name);
@@ -113,16 +136,45 @@ function findPokemon(word) {
   return [...exact, ...prefix, ...partial];
 }
 
-function learners(moveName) {
-  if (learnersCache.has(moveName)) return learnersCache.get(moveName);
-  const hit = pokemonData.filter(p => p._moveSet.has(moveName));
-  learnersCache.set(moveName, hit);
+// 指定の技をすべて「同じ版で」覚える版の一覧。
+// both 表示でも版をまたいだ組み合わせは成立させない。
+function versionsKnowingAll(p, moveNames) {
+  return VERSIONS.filter(v => moveNames.every(name => p._moveSets[v].has(name)));
+}
+
+// 指定の技をすべて覚えるポケモンと、その成立版
+function learnersOf(moveNames) {
+  const key = [versionMode, ...moveNames].join("|");
+  if (learnersCache.has(key)) return learnersCache.get(key);
+  const hit = [];
+  pokemonData.forEach(p => {
+    const versions = versionsKnowingAll(p, moveNames);
+    if (versionMode === "both") {
+      if (versions.length) hit.push({ pokemon: p, versions });
+    } else if (versions.includes(versionMode)) {
+      hit.push({ pokemon: p, versions: [versionMode] });
+    }
+  });
+  learnersCache.set(key, hit);
   return hit;
+}
+
+function learners(moveName) {
+  return learnersOf([moveName]);
 }
 
 // ==============================
 // 描画パーツ
 // ==============================
+// 「プロキオンのみ」「デネブのみ」バッジ。both表示のとき、片方の版でしか
+// 覚えない技・ポケモンに付けて、実機と食い違って見えないようにする。
+function versionBadge(version) {
+  const span = document.createElement("span");
+  span.className = "ver-badge ver-" + version;
+  span.textContent = VERSION_LABEL[version] + "のみ";
+  return span;
+}
+
 function typeBadge(type) {
   const span = document.createElement("span");
   span.className = "type-badge";
@@ -221,7 +273,7 @@ function moveSummaryText(move) {
   return parts.join(" / ");
 }
 
-function pokemonListItem(p) {
+function pokemonListItem(p, versions) {
   const li = document.createElement("li");
   const url = pokemonLinks[p.name];
   if (url) {
@@ -243,6 +295,9 @@ function pokemonListItem(p) {
   types.className = "inline-types";
   (p.type || []).forEach(t => types.appendChild(typeBadge(t)));
   li.appendChild(types);
+  if (versionMode === "both" && Array.isArray(versions) && versions.length === 1) {
+    li.appendChild(versionBadge(versions[0]));
+  }
   return li;
 }
 
@@ -302,8 +357,10 @@ const moveInfo = document.getElementById("moveInfo");
 const moveCount = document.getElementById("moveCount");
 const moveResult = document.getElementById("moveResult");
 let moveMatches = [];
+let currentMove = null;
 
 function showMove(move) {
+  currentMove = move;
   moveInfo.innerHTML = "";
   moveResult.innerHTML = "";
   moveCount.textContent = "";
@@ -317,7 +374,7 @@ function showMove(move) {
     return;
   }
   moveCount.textContent = `覚えるポケモン ${hit.length}体`;
-  hit.forEach(p => moveResult.appendChild(pokemonListItem(p)));
+  hit.forEach(h => moveResult.appendChild(pokemonListItem(h.pokemon, h.versions)));
 }
 
 const runMoveSearch = debounce(function (word) {
@@ -325,6 +382,7 @@ const runMoveSearch = debounce(function (word) {
   moveInfo.innerHTML = "";
   moveCount.textContent = "";
   moveResult.innerHTML = "";
+  currentMove = null;
   if (norm(word).length < 2) return;
   if (!dataReady(moveResult)) return;
 
@@ -376,13 +434,13 @@ function renderAnd() {
   andInfo.appendChild(moveInfoCard(m1, { learnerCount: learners(m1.name).length }));
   andInfo.appendChild(moveInfoCard(m2, { learnerCount: learners(m2.name).length }));
 
-  const hit = pokemonData.filter(p => p._moveSet.has(m1.name) && p._moveSet.has(m2.name));
+  const hit = learnersOf([m1.name, m2.name]);
   if (hit.length === 0) {
     setMessage(andResult, "両方を覚えるポケモンはいません");
     return;
   }
   andCount.textContent = `両方覚えるポケモン ${hit.length}体`;
-  hit.forEach(p => andResult.appendChild(pokemonListItem(p)));
+  hit.forEach(h => andResult.appendChild(pokemonListItem(h.pokemon, h.versions)));
 }
 
 const runAndSearch = debounce(function () {
@@ -458,7 +516,7 @@ function renderPokemonMoves() {
   pokemonCount.textContent = "";
   if (!pickedPokemon) return;
 
-  const all = Array.isArray(pickedPokemon.moves) ? pickedPokemon.moves : [];
+  const all = pickedPokemon._moves[versionMode];
   if (all.length === 0) {
     setMessage(pokemonResult, "技データなし");
     return;
@@ -498,6 +556,8 @@ function renderPokemonMoves() {
     }
 
     row.appendChild(typeBadge(move.type));
+    const exclusive = pickedPokemon._exclusive.get(name);
+    if (versionMode === "both" && exclusive) row.appendChild(versionBadge(exclusive));
     const summary = document.createElement("span");
     summary.className = "move-summary";
     summary.textContent = moveSummaryText(move);
@@ -544,3 +604,29 @@ pokemonInput.addEventListener("input", function () {
   runPokemonSearch(this.value);
 });
 moveFilter.addEventListener("input", debounce(renderPokemonMoves, 200));
+
+// ==============================
+// バージョン切り替え
+// ==============================
+const versionSelect = document.getElementById("versionSelect");
+const versionNote = document.getElementById("versionNote");
+
+const VERSION_NOTE = {
+  both: "プロキオン版・デネブ版のどちらかで覚える技を表示します。片方だけの技には版名を付けます。",
+  procyon: "プロキオン版で覚える技だけを表示します。",
+  deneb: "デネブ版で覚える技だけを表示します。",
+};
+
+function applyVersion(mode) {
+  if (!VERSION_NOTE[mode] || mode === versionMode) return;
+  versionMode = mode;
+  versionNote.textContent = VERSION_NOTE[mode];
+  if (currentMove) showMove(currentMove);
+  if (andPicked[0] || andPicked[1]) renderAnd();
+  if (pickedPokemon) showPokemon(pickedPokemon);
+}
+
+versionSelect.addEventListener("change", function (event) {
+  if (event.target && event.target.name === "version") applyVersion(event.target.value);
+});
+versionNote.textContent = VERSION_NOTE[versionMode];

@@ -46,6 +46,37 @@ function click(el) {
   el.dispatchEvent(new window.Event("click", { bubbles: true }));
 }
 
+// バージョン切り替え（both / procyon / deneb）
+function selectVersion(value) {
+  const radio = $(`#versionSelect input[value="${value}"]`);
+  radio.checked = true;
+  radio.dispatchEvent(new window.Event("change", { bubbles: true }));
+}
+
+const pokemonJson = JSON.parse(fs.readFileSync(path.join(ROOT, "all_pokemon_data.json"), "utf8"));
+
+// 版ごとの習得技（app.js とは独立にデータから組み立てる）
+function movesIn(p, version) {
+  if (version === "procyon") return p.moves.filter(n => !p.deneb_only.includes(n));
+  if (version === "deneb") return p.moves.filter(n => !p.procyon_only.includes(n));
+  return p.moves;
+}
+
+// 指定の技をすべて「同じ版で」覚えるポケモン名
+function expectedLearners(moveNames, version) {
+  const versions = version === "both" ? ["procyon", "deneb"] : [version];
+  return pokemonJson
+    .filter(p => versions.some(v => moveNames.every(n => movesIn(p, v).includes(n))))
+    .map(p => p.name);
+}
+
+const NAME_OF_ITEM = li =>
+  li.textContent
+    .trim()
+    .replace(/(プロキオン|デネブ)のみ$/, "")
+    .replace(/(くさ|ほのお|みず|でんき|こおり|かくとう|どく|じめん|ひこう|エスパー|むし|いわ|ゴースト|ドラゴン|あく|はがね|フェアリー|ノーマル)+$/, "")
+    .trim();
+
 test.before(async () => {
   await wait(300); // JSON読み込み完了待ち
 });
@@ -140,11 +171,7 @@ test("AND検索: 両方の技情報と積集合を出す", async () => {
   assert.match(txt("#andCount"), /両方覚えるポケモン 15体/);
 
   // 積集合であることをデータ側からも確認する
-  const data = JSON.parse(fs.readFileSync(path.join(ROOT, "all_pokemon_data.json"), "utf8"));
-  const expected = data
-    .filter(p => p.moves.includes("げきりん") && p.moves.includes("つるぎのまい"))
-    .map(p => p.name);
-  assert.deepEqual(items.map(li => li.textContent.trim().replace(/(くさ|ほのお|みず|でんき|こおり|かくとう|どく|じめん|ひこう|エスパー|むし|いわ|ゴースト|ドラゴン|あく|はがね|フェアリー|ノーマル)+$/, "")), expected);
+  assert.deepEqual(items.map(NAME_OF_ITEM), expectedLearners(["げきりん", "つるぎのまい"], "both"));
 });
 
 test("AND検索: 片方が存在しない技名なら候補なし", async () => {
@@ -211,6 +238,83 @@ test("ポケモン検索: 存在しない名前は候補なし", async () => {
   assert.match(txt("#pokemonResult"), /候補なし/);
 });
 
+// ---- バージョン切り替え --------------------------------------------------
+test("バージョン: プロキオンを選ぶとROMどおりの習得技だけになる", async () => {
+  // ドサーモンはプロキオン版のROM上 教え技7つしか覚えない
+  selectVersion("procyon");
+  await type("#pokemonInput", "ドサーモン");
+  assert.deepEqual(
+    all("#pokemonResult li").map(li => li.querySelector(".move-label").textContent),
+    ["めざめるパワー", "いびき", "まもる", "ヘドロばくだん", "だいちのちから", "あまごい", "あられ"]
+  );
+  assert.match(txt("#pokemonCount"), /覚える技 7件/);
+
+  selectVersion("deneb");
+  assert.deepEqual(
+    all("#pokemonResult li").map(li => li.querySelector(".move-label").textContent),
+    ["ねごと", "すなあらし", "ハイドロポンプ", "れいとうビーム", "ぶちこわす"]
+  );
+
+  selectVersion("both");
+  assert.equal(all("#pokemonResult li").length, 12);
+});
+
+test("バージョン: 両方表示では片方の版だけの技に版名が付く", async () => {
+  selectVersion("both");
+  await type("#pokemonInput", "ドサーモン");
+
+  const rows = all("#pokemonResult li").map(li => ({
+    name: li.querySelector(".move-label").textContent,
+    badge: li.querySelector(".ver-badge") ? li.querySelector(".ver-badge").textContent : null,
+  }));
+  assert.equal(rows.find(r => r.name === "めざめるパワー").badge, "プロキオンのみ");
+  assert.equal(rows.find(r => r.name === "ハイドロポンプ").badge, "デネブのみ");
+  assert.equal(rows.filter(r => r.badge).length, 12, "ドサーモンは全技が版限定");
+
+  // 両版で覚える技にはバッジを付けない
+  await type("#pokemonInput", "ばじーる");
+  const both = all("#pokemonResult li").filter(li => !li.querySelector(".ver-badge"));
+  assert.ok(both.length > 0, "両版共通の技にはバッジが付かない");
+});
+
+test("バージョン: 技→ポケモンが選んだ版で絞られる", async () => {
+  selectVersion("procyon");
+  await type("#moveInput", "いびき");
+  const procyon = all("#moveResult li").map(NAME_OF_ITEM);
+  assert.deepEqual(procyon, expectedLearners(["いびき"], "procyon"));
+  assert.match(txt("#moveCount"), new RegExp(`覚えるポケモン ${procyon.length}体`));
+
+  selectVersion("deneb");
+  const deneb = all("#moveResult li").map(NAME_OF_ITEM);
+  assert.deepEqual(deneb, expectedLearners(["いびき"], "deneb"));
+  assert.ok(deneb.length < procyon.length, "いびきの習得者は版で大きく違う");
+
+  selectVersion("both");
+  assert.deepEqual(all("#moveResult li").map(NAME_OF_ITEM), expectedLearners(["いびき"], "both"));
+  // 両方表示では片方の版でしか覚えないポケモンに版名が付く
+  const badged = all("#moveResult li").filter(li => li.querySelector(".ver-badge"));
+  assert.ok(badged.length > 0);
+  badged.forEach(li => assert.match(li.querySelector(".ver-badge").textContent, /^(プロキオン|デネブ)のみ$/));
+});
+
+test("AND検索: 版をまたいだ技の組み合わせは成立させない", async () => {
+  selectVersion("both");
+  await type("#andMove1", "めざめるパワー");
+  await type("#andMove2", "ハイドロポンプ");
+
+  const names = all("#andResult li").map(NAME_OF_ITEM);
+  assert.deepEqual(names, expectedLearners(["めざめるパワー", "ハイドロポンプ"], "both"));
+
+  // ドサーモンはめざめるパワーがプロキオン版のみ、ハイドロポンプがデネブ版のみ。
+  // 単純に和集合で見ると引っかかるが、1つの版では両立しないので出してはいけない。
+  const naive = pokemonJson
+    .filter(p => p.moves.includes("めざめるパワー") && p.moves.includes("ハイドロポンプ"))
+    .map(p => p.name);
+  assert.ok(naive.includes("ドサーモン"), "和集合なら引っかかる組み合わせ");
+  assert.ok(!names.includes("ドサーモン"), "版をまたいだ組み合わせは除外される");
+  assert.ok(names.length < naive.length);
+});
+
 // ---- データ整合性 --------------------------------------------------------
 test("データ: 習得技がすべて技データに存在する", () => {
   const pokemon = JSON.parse(fs.readFileSync(path.join(ROOT, "all_pokemon_data.json"), "utf8"));
@@ -219,6 +323,20 @@ test("データ: 習得技がすべて技データに存在する", () => {
   const missing = new Set();
   pokemon.forEach(p => p.moves.forEach(n => known.has(n) || missing.add(n)));
   assert.deepEqual([...missing], []);
+});
+
+test("データ: 版別の習得技が moves の内訳になっている", () => {
+  pokemonJson.forEach(p => {
+    const union = new Set(p.moves);
+    assert.ok(Array.isArray(p.procyon_only) && Array.isArray(p.deneb_only), `${p.name} に版別データがある`);
+    p.procyon_only.forEach(n => assert.ok(union.has(n), `${p.name}: ${n} が moves にない`));
+    p.deneb_only.forEach(n => assert.ok(union.has(n), `${p.name}: ${n} が moves にない`));
+    const overlap = p.procyon_only.filter(n => p.deneb_only.includes(n));
+    assert.deepEqual(overlap, [], `${p.name}: 版限定技が両方に入っている`);
+    // moves は両版の和集合
+    const merged = new Set([...movesIn(p, "procyon"), ...movesIn(p, "deneb")]);
+    assert.equal(merged.size, union.size, `${p.name}: moves が和集合になっていない`);
+  });
 });
 
 test("データ: 技はすべて説明文を持つ", () => {
