@@ -131,6 +131,14 @@ test("技名検索: 威力・命中0は — と必中で表示する", async () 
   assert.ok(info.includes("変化"));
 });
 
+test("技名検索: めざめるパワーは威力60固定で、変化するのはタイプだけ", async () => {
+  await type("#moveInput", "めざめるパワー");
+  const info = flat("#moveInfo");
+  assert.ok(info.includes("威力60"), "威力は技データどおり60固定");
+  assert.ok(info.includes("仕様:個体値でタイプが変化"), "威力変動はROM側で撤廃済み");
+  assert.ok(!info.includes("威力が変化"), "威力が変わるとは書かない");
+});
+
 test("技名検索: 固定ダメージ技は固定値と仕様を表示する", async () => {
   await type("#moveInput", "ソニックブーム");
   const info = flat("#moveInfo");

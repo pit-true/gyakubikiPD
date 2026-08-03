@@ -33,7 +33,9 @@ const CLASS_LABEL = {
   harf: "相手の残りHPの半分のダメージ",
   noroi: "自分のタイプで効果が変わる",
   itamiwake: "おたがいのHPを分け合う",
-  awaken_power: "個体値でタイプと威力が変化",
+  // 第3世代の威力30〜70の変動はプロキオン・デネブでは撤廃済み。
+  // ROMの WS_MEZAMERUPOWER (0x0802AE50) はタイプしか計算せず、威力は技データの60固定。
+  awaken_power: "個体値でタイプが変化",
   absolute: "2ターン後に攻撃",
   special_case: "ためこんだ回数で威力が変化",
 };
