@@ -4,7 +4,8 @@
 
 let pokemonData = [];
 let moveList = [];
-let moveByName = new Map();
+let moveById = new Map();
+let duplicateMoveNames = new Set();
 let pokemonLinks = {};
 let learnersCache = new Map();
 
@@ -71,18 +72,23 @@ Promise.all([
     pokemonData = pData;
     moveList = mData;
     pokemonLinks = links;
-    moveList.forEach(m => moveByName.set(m.name, m));
+    moveById = new Map(moveList.map(m => [m.id, m]));
+    const moveNameCounts = new Map();
+    moveList.forEach(m => moveNameCounts.set(m.name, (moveNameCounts.get(m.name) || 0) + 1));
+    duplicateMoveNames = new Set(
+      [...moveNameCounts].filter(([, count]) => count > 1).map(([name]) => name)
+    );
     pokemonData.forEach(p => {
       p._n = norm(p.name);
       p._h = norm(p.hiragana);
       p._r = norm(p.romaji);
-      const moves = Array.isArray(p.moves) ? p.moves : [];
-      const procyonOnly = new Set(p.procyon_only || []);
-      const denebOnly = new Set(p.deneb_only || []);
+      const moves = Array.isArray(p.move_ids) ? p.move_ids : [];
+      const procyonOnly = new Set(p.procyon_only_ids || []);
+      const denebOnly = new Set(p.deneb_only_ids || []);
       p._moves = {
         both: moves,
-        procyon: moves.filter(name => !denebOnly.has(name)),
-        deneb: moves.filter(name => !procyonOnly.has(name)),
+        procyon: moves.filter(id => !denebOnly.has(id)),
+        deneb: moves.filter(id => !procyonOnly.has(id)),
       };
       p._moveSets = {
         both: new Set(p._moves.both),
@@ -91,8 +97,8 @@ Promise.all([
       };
       // その技を片方の版でしか覚えないなら、その版名を持たせる
       p._exclusive = new Map();
-      procyonOnly.forEach(name => p._exclusive.set(name, "procyon"));
-      denebOnly.forEach(name => p._exclusive.set(name, "deneb"));
+      procyonOnly.forEach(id => p._exclusive.set(id, "procyon"));
+      denebOnly.forEach(id => p._exclusive.set(id, "deneb"));
     });
     moveList.forEach(m => {
       m._n = norm(m.name);
@@ -140,17 +146,17 @@ function findPokemon(word) {
 
 // 指定の技をすべて「同じ版で」覚える版の一覧。
 // both 表示でも版をまたいだ組み合わせは成立させない。
-function versionsKnowingAll(p, moveNames) {
-  return VERSIONS.filter(v => moveNames.every(name => p._moveSets[v].has(name)));
+function versionsKnowingAll(p, moveIds) {
+  return VERSIONS.filter(v => moveIds.every(id => p._moveSets[v].has(id)));
 }
 
 // 指定の技をすべて覚えるポケモンと、その成立版
-function learnersOf(moveNames) {
-  const key = [versionMode, ...moveNames].join("|");
+function learnersOf(moveIds) {
+  const key = [versionMode, ...moveIds].join("|");
   if (learnersCache.has(key)) return learnersCache.get(key);
   const hit = [];
   pokemonData.forEach(p => {
-    const versions = versionsKnowingAll(p, moveNames);
+    const versions = versionsKnowingAll(p, moveIds);
     if (versionMode === "both") {
       if (versions.length) hit.push({ pokemon: p, versions });
     } else if (versions.includes(versionMode)) {
@@ -161,8 +167,8 @@ function learnersOf(moveNames) {
   return hit;
 }
 
-function learners(moveName) {
-  return learnersOf([moveName]);
+function learners(moveId) {
+  return learnersOf([moveId]);
 }
 
 // ==============================
@@ -201,6 +207,12 @@ function targetText(move) {
   return move.target === 2 ? "相手2体" : "一体選択";
 }
 
+function moveCandidateLabel(move) {
+  if (!duplicateMoveNames.has(move.name)) return move.name;
+  const category = CATEGORY_LABEL[move.category] || move.category;
+  return `${move.name}（${move.type}・${category} / ID ${move.id}）`;
+}
+
 // 技情報カード（技名 + 各項目 + ROM内説明文）
 function moveInfoCard(move, opts = {}) {
   const card = document.createElement("div");
@@ -217,6 +229,12 @@ function moveInfoCard(move, opts = {}) {
   cat.className = "cat-badge cat-" + move.category.toLowerCase();
   cat.textContent = CATEGORY_LABEL[move.category] || move.category;
   head.appendChild(cat);
+  if (duplicateMoveNames.has(move.name)) {
+    const id = document.createElement("span");
+    id.className = "move-id-badge";
+    id.textContent = `技ID ${move.id}`;
+    head.appendChild(id);
+  }
   if (opts.learnerCount !== undefined) {
     const n = document.createElement("span");
     n.className = "learner-count";
@@ -366,9 +384,9 @@ function showMove(move) {
   moveInfo.innerHTML = "";
   moveResult.innerHTML = "";
   moveCount.textContent = "";
-  renderCandidates(moveCandidates, moveMatches, move, m => m.name, showMove);
+  renderCandidates(moveCandidates, moveMatches, move, moveCandidateLabel, showMove);
 
-  const hit = learners(move.name);
+  const hit = learners(move.id);
   moveInfo.appendChild(moveInfoCard(move, { learnerCount: hit.length }));
 
   if (hit.length === 0) {
@@ -417,26 +435,26 @@ function renderAnd() {
   andInfo.innerHTML = "";
   andCount.textContent = "";
   andResult.innerHTML = "";
-  renderCandidates(andCandidates1, andMatches[0], andPicked[0], m => m.name, m => {
+  renderCandidates(andCandidates1, andMatches[0], andPicked[0], moveCandidateLabel, m => {
     andPicked[0] = m;
     renderAnd();
   });
-  renderCandidates(andCandidates2, andMatches[1], andPicked[1], m => m.name, m => {
+  renderCandidates(andCandidates2, andMatches[1], andPicked[1], moveCandidateLabel, m => {
     andPicked[1] = m;
     renderAnd();
   });
 
   const [m1, m2] = andPicked;
   if (!m1 || !m2) {
-    if (m1) andInfo.appendChild(moveInfoCard(m1, { learnerCount: learners(m1.name).length }));
-    if (m2) andInfo.appendChild(moveInfoCard(m2, { learnerCount: learners(m2.name).length }));
+    if (m1) andInfo.appendChild(moveInfoCard(m1, { learnerCount: learners(m1.id).length }));
+    if (m2) andInfo.appendChild(moveInfoCard(m2, { learnerCount: learners(m2.id).length }));
     return;
   }
 
-  andInfo.appendChild(moveInfoCard(m1, { learnerCount: learners(m1.name).length }));
-  andInfo.appendChild(moveInfoCard(m2, { learnerCount: learners(m2.name).length }));
+  andInfo.appendChild(moveInfoCard(m1, { learnerCount: learners(m1.id).length }));
+  andInfo.appendChild(moveInfoCard(m2, { learnerCount: learners(m2.id).length }));
 
-  const hit = learnersOf([m1.name, m2.name]);
+  const hit = learnersOf([m1.id, m2.id]);
   if (hit.length === 0) {
     setMessage(andResult, "両方を覚えるポケモンはいません");
     return;
@@ -525,9 +543,9 @@ function renderPokemonMoves() {
   }
   const f = norm(moveFilter.value);
   const shown = f
-    ? all.filter(name => {
-        const m = moveByName.get(name);
-        return norm(name).includes(f) || (m && m._r.includes(f)) || (m && norm(m.type).includes(f));
+    ? all.filter(moveId => {
+        const m = moveById.get(moveId);
+        return m && (norm(m.name).includes(f) || m._r.includes(f) || norm(m.type).includes(f));
       })
     : all;
 
@@ -540,14 +558,14 @@ function renderPokemonMoves() {
     return;
   }
 
-  shown.forEach(name => {
+  shown.forEach(moveId => {
     const li = document.createElement("li");
-    const move = moveByName.get(name);
+    const move = moveById.get(moveId);
     const row = document.createElement("span");
     row.className = "move-name";
     const label = document.createElement("span");
     label.className = "move-label";
-    label.textContent = name;
+    label.textContent = move ? move.name : `技ID ${moveId}`;
     row.appendChild(label);
 
     if (!move) {
@@ -558,7 +576,7 @@ function renderPokemonMoves() {
     }
 
     row.appendChild(typeBadge(move.type));
-    const exclusive = pickedPokemon._exclusive.get(name);
+    const exclusive = pickedPokemon._exclusive.get(moveId);
     if (versionMode === "both" && exclusive) row.appendChild(versionBadge(exclusive));
     const summary = document.createElement("span");
     summary.className = "move-summary";

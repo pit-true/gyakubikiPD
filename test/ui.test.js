@@ -54,12 +54,27 @@ function selectVersion(value) {
 }
 
 const pokemonJson = JSON.parse(fs.readFileSync(path.join(ROOT, "all_pokemon_data.json"), "utf8"));
+const moveJson = JSON.parse(fs.readFileSync(path.join(ROOT, "pokemon_moves.json"), "utf8"));
+const moveById = new Map(moveJson.map(move => [move.id, move]));
 
 // 版ごとの習得技（app.js とは独立にデータから組み立てる）
 function movesIn(p, version) {
   if (version === "procyon") return p.moves.filter(n => !p.deneb_only.includes(n));
   if (version === "deneb") return p.moves.filter(n => !p.procyon_only.includes(n));
   return p.moves;
+}
+
+function moveIdsIn(p, version) {
+  if (version === "procyon") return p.move_ids.filter(id => !p.deneb_only_ids.includes(id));
+  if (version === "deneb") return p.move_ids.filter(id => !p.procyon_only_ids.includes(id));
+  return p.move_ids;
+}
+
+function expectedLearnersById(moveIds, version) {
+  const versions = version === "both" ? ["procyon", "deneb"] : [version];
+  return pokemonJson
+    .filter(p => versions.some(v => moveIds.every(id => moveIdsIn(p, v).includes(id))))
+    .map(p => p.name);
 }
 
 // 指定の技をすべて「同じ版で」覚えるポケモン名
@@ -121,6 +136,44 @@ test("技名検索: 部分一致は候補チップで切り替えられる", asy
   click(target);
   assert.match(flat("#moveInfo"), /^エナジーボール/);
   assert.equal($("#moveCandidates .chip.active").textContent, "エナジーボール");
+});
+
+test("技名検索: 同名のにらみつける2種を技IDで区別する", async () => {
+  selectVersion("both");
+  await type("#moveInput", "にらみつける");
+
+  const chips = all("#moveCandidates .chip");
+  assert.deepEqual(chips.map(chip => chip.textContent), [
+    "にらみつける（ノーマル・変化 / ID 43）",
+    "にらみつける（どく・変化 / ID 551）",
+  ]);
+  assert.match(flat("#moveInfo"), /にらみつけるノーマル変化技ID43/);
+  assert.deepEqual(all("#moveResult li").map(NAME_OF_ITEM), expectedLearnersById([43], "both"));
+
+  click(chips[1]);
+  const info = flat("#moveInfo");
+  assert.match(info, /にらみつけるどく変化技ID551/);
+  assert.match(info, /いわタイプにする/);
+  assert.match(txt("#moveResult"), /この技を覚えるポケモンはいません/);
+});
+
+test("技名検索: 同名のウインドミル2種を分類と習得者で区別する", async () => {
+  selectVersion("both");
+  await type("#moveInput", "ウインドミル");
+
+  const chips = all("#moveCandidates .chip");
+  assert.deepEqual(chips.map(chip => chip.textContent), [
+    "ウインドミル（くさ・物理 / ID 561）",
+    "ウインドミル（くさ・特殊 / ID 566）",
+  ]);
+  assert.match(flat("#moveInfo"), /ウインドミルくさ物理技ID561/);
+  assert.deepEqual(all("#moveResult li").map(NAME_OF_ITEM), expectedLearnersById([561], "both"));
+
+  click(chips[1]);
+  const info = flat("#moveInfo");
+  assert.match(info, /ウインドミルくさ特殊技ID566/);
+  assert.match(info, /あいてのすばやささげて/);
+  assert.deepEqual(all("#moveResult li").map(NAME_OF_ITEM), ["フーピー", "フーピャン"]);
 });
 
 test("技名検索: 威力・命中0は — と必中で表示する", async () => {
@@ -331,6 +384,28 @@ test("データ: 習得技がすべて技データに存在する", () => {
   const missing = new Set();
   pokemon.forEach(p => p.moves.forEach(n => known.has(n) || missing.add(n)));
   assert.deepEqual([...missing], []);
+});
+
+test("データ: 全習得技をIDで参照し、同名技4件を保持している", () => {
+  assert.equal(moveJson.length, 654);
+  assert.equal(moveById.size, moveJson.length, "技IDが重複していない");
+
+  pokemonJson.forEach(p => {
+    assert.ok(Array.isArray(p.move_ids), `${p.name}にmove_idsがある`);
+    assert.ok(Array.isArray(p.procyon_only_ids), `${p.name}にprocyon_only_idsがある`);
+    assert.ok(Array.isArray(p.deneb_only_ids), `${p.name}にdeneb_only_idsがある`);
+    p.move_ids.forEach(id => assert.ok(moveById.has(id), `${p.name}: 技ID ${id}の詳細がある`));
+    assert.deepEqual(
+      [...new Set(p.move_ids.map(id => moveById.get(id).name))],
+      p.moves,
+      `${p.name}: IDから技名を復元できる`,
+    );
+  });
+
+  assert.deepEqual(moveJson.filter(move => move.name === "にらみつける").map(move => move.id), [43, 551]);
+  assert.deepEqual(moveJson.filter(move => move.name === "ウインドミル").map(move => move.id), [561, 566]);
+  assert.equal(expectedLearnersById([551], "both").length, 0);
+  assert.deepEqual(expectedLearnersById([566], "both"), ["フーピー", "フーピャン"]);
 });
 
 test("データ: 版別の習得技が moves の内訳になっている", () => {

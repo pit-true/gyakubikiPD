@@ -195,23 +195,28 @@ def build(procyon_rom: bytes, deneb_rom: bytes, base: list[dict[str, Any]]) -> l
 
         merged = dict(entry)
         merged["moves"] = [move_name(procyon_rom, m) for m in union]
+        merged["move_ids"] = union
         merged["procyon_only"] = [
             move_name(procyon_rom, m) for m in union if m in procyon_set and m not in deneb_set
+        ]
+        merged["procyon_only_ids"] = [
+            m for m in union if m in procyon_set and m not in deneb_set
         ]
         merged["deneb_only"] = [
             move_name(procyon_rom, m) for m in union if m in deneb_set and m not in procyon_set
         ]
+        merged["deneb_only_ids"] = [
+            m for m in union if m in deneb_set and m not in procyon_set
+        ]
 
-        # 版別リストがテーブルの並びそのものになっているか確認する
-        deneb_only = set(merged["deneb_only"])
-        procyon_only = set(merged["procyon_only"])
-        rebuilt_procyon = [m for m in merged["moves"] if m not in deneb_only]
-        rebuilt_deneb = [m for m in merged["moves"] if m not in procyon_only]
-        expected_procyon = [move_name(procyon_rom, m) for m in procyon_ids]
-        expected_deneb = [move_name(procyon_rom, m) for m in deneb_ids]
-        if rebuilt_procyon != expected_procyon:
+        # 同名の別技を名前で潰さないよう、版別リストは技IDで検証する。
+        deneb_only_ids = set(merged["deneb_only_ids"])
+        procyon_only_ids = set(merged["procyon_only_ids"])
+        rebuilt_procyon = [m for m in merged["move_ids"] if m not in deneb_only_ids]
+        rebuilt_deneb = [m for m in merged["move_ids"] if m not in procyon_only_ids]
+        if rebuilt_procyon != procyon_ids:
             raise ValueError(f"{name}: プロキオン版の並びがテーブルと違う")
-        if rebuilt_deneb != expected_deneb:
+        if rebuilt_deneb != deneb_ids:
             raise ValueError(f"{name}: デネブ版の並びがテーブルと違う")
 
         result.append(merged)

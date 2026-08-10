@@ -38,6 +38,9 @@ python -m http.server 8765
 特殊仕様・ROM内説明文）と、覚えるポケモンの一覧を表示します。
 部分一致が複数ある場合は候補チップが並び、クリックで切り替えられます。
 
+ROM内に同名の別技がある場合も技IDで区別します。候補にはタイプ・分類・技IDを表示し、
+それぞれの性能・説明文・習得ポケモンを別々に検索できます。
+
 ### 技AND検索 → 両方覚えるポケモン
 
 2つの技を入力すると、両方の技情報カードと、両方を覚えるポケモンの一覧を表示します。
@@ -105,12 +108,14 @@ jsdomで `index.html` と `app.js` を実際に読み込み、検索・技情報
 - `app.js`: 検索と表示
 - `all_pokemon_data.json`: ポケモンデータ313体（種族値・タイプ・特性・体重・習得技）
   - `moves`: 両版の和集合、`procyon_only` / `deneb_only`: 片方の版でしか覚えない技
+  - `move_ids`: 両版の技ID和集合、`procyon_only_ids` / `deneb_only_ids`: 片方の版だけの技ID
   - プロキオン版の習得技 = `moves` − `deneb_only`、デネブ版 = `moves` − `procyon_only`
   - 種族値・タイプ・特性・体重・進化の有無は両版で完全に一致するため1つだけ持つ
-- `pokemon_moves.json`: 技データ652件（タイプ・分類・威力・命中・範囲・接触・ROM内説明文）
+- `pokemon_moves.json`: 技データ654件（技ID・タイプ・分類・威力・命中・範囲・接触・ROM内説明文）
 - `pokemon_links.json`: ポケモン名 → wiki個別ページURL
 - `tools/build_pokemon_links.py`: `pokemon_links.json` の生成スクリプト
 - `tools/build_learnsets_from_rom.py`: 習得技を両ROMから作り直すスクリプト
+- `tools/add_move_ids_from_rom.py`: 既存の習得技修正を保持したまま技IDを再付与するスクリプト
 - `test/ui.test.js`: jsdomによる表示テスト
 
 ## 習得技データの作り直し
@@ -128,6 +133,14 @@ python tools/build_learnsets_from_rom.py `
 習得技以外（種族値・タイプ・特性・体重など）は `--base` のJSONから引き継ぎます。
 並べ替え規則（タイプ順 → 物理/特殊/変化 → 威力降順、変化技は命中降順）が
 ROMのテーブル順を全種族で再現できることを、生成時に自己検証します。
+
+既存の技名リストと手動修正を保持したまま技IDだけを再付与し、同名技の詳細も再生成する場合:
+
+```powershell
+python tools/add_move_ids_from_rom.py `
+  --procyon-rom Procyon_plus_v0.5.gba `
+  --deneb-rom  2018年4月1日版デネブ_phase30_movetable.gba
+```
 
 ## データ出典
 
